@@ -1,0 +1,748 @@
+# コーディング規約 - 目次と全体方針（Home）
+
+## このWikiの目的
+
+- チーム内で **HTML / CSS / JavaScript / PHP / MySQL** を書くときのスタイルを統一し、  
+  - レビュー時間を減らす  
+  - バグを減らす  
+  - 将来の保守コストを下げる  
+  ことを目的としたコーディング規約です。
+- ルールの多くは下記の「業界標準」をベースにしています。
+  - HTML/CSS: Google HTML/CSS Style Guide, idiomatic CSS  [oai_citation:0‡Google GitHub](https://google.github.io/styleguide/htmlcssguide.html?utm_source=chatgpt.com)  
+  - CSS命名: PRECSS  [oai_citation:1‡PRECSS - Manage your CSS with prefixes.](https://precss.io/ja/?utm_source=chatgpt.com)  
+  - JavaScript: Airbnb JavaScript Style Guide をベースに一部ローカルルール化（セミコロン必須など） [oai_citation:2‡GitHub](https://github.com/airbnb/javascript?utm_source=chatgpt.com)  
+  - PHP: PSR-12 (Extended Coding Style) をベースにインデント幅などをプロジェクト向けに調整  [oai_citation:3‡php-fig.org](https://www.php-fig.org/psr/psr-12/?utm_source=chatgpt.com)  
+  - SQL: SQL Style Guide と一般的な MySQL の命名規約をベースに統一  [oai_citation:4‡sqlstyle.guide](https://www.sqlstyle.guide/?utm_source=chatgpt.com)  
+
+## 共通の前提・全体ルール
+
+- インデントは **スペース 2 個** に統一（全言語）
+- 文字コードは **UTF-8** (BOM なし)
+- 改行コードは **LF（Unixスタイル）**
+- 1ファイル内では **1つの責務** に絞る（クラス、コンポーネント、モジュール単位）
+- 自動整形ツール（formatter / linter）を前提にする
+  - 可能な限り「人の好み」ではなく **ツールに従う** 方針にする
+
+## Wiki構成（ページ構造）
+
+- **[コーディング規約 - 共通ルール]**
+- **[コーディング規約 - HTML/CSS & PRECSS]**
+- **[コーディング規約 - JavaScript]**
+- **[コーディング規約 - PHP]**
+- **[コーディング規約 - MySQL / SQL]**
+
+---
+
+# コーディング規約 - 共通ルール
+
+## 1. 基本方針
+
+### 1-1. 「読まれるコード」を最優先
+
+- コードは「**動けばOK**」ではなく「**他のメンバーが読んで理解しやすいこと**」を最優先とします。
+- 理由:
+  - 小規模チームでも、数ヶ月後には「自分が他人」になる。
+  - 「動く」より「直せる」コードの方が長期的には価値が高い。
+
+### 1-2. 共通ルールと、言語固有ルールの分け方
+
+- まずは **全言語共通のルール** を守る。
+- その上で、「言語の文化・業界標準」でズレる部分だけ個別ページで定義する。
+
+---
+
+## 2. フォーマット共通ルール
+
+### 2-1. インデント
+
+- インデントは **スペース 2 個** に統一。
+- タブは使用しない。
+
+**理由:**
+- どの言語でも 2 スペースは比較的メジャーかつ、ネストが深くなっても横幅が過剰に広がりにくい。
+- タブ／スペース混在は diff が非常に読みにくくなるため。
+
+### 2-2. 行の長さ
+
+- 目安として **1行 100 文字以内** を推奨。
+  - URL や長い文字列など、どうしても長くなるものは例外。
+- 理由:
+  - GitHub やエディタでの横スクロールを避け、レビューしやすくするため。
+
+### 2-3. 空行・空白
+
+- 意味のかたまりごとに **1行の空行** を入れて区切る。
+- 行末の **トレーリングスペースは削除** する。
+- 複数の空行が続くのは原則禁止（読みづらくなるため）。
+
+---
+
+## 3. 命名の共通ルール
+
+### 3-1. 英語・ケースの基本
+
+- 名前は **英語** を基本とする（日本語・ローマ字は原則禁止）。
+- 各言語でのケースの使い分け（原則）:
+
+| 種類            | JS / PHP           | SQL                     | CSS クラス (PRECSS)         |
+|-----------------|--------------------|-------------------------|-----------------------------|
+| 変数・関数名    | `camelCase`        | `snake_case`            | `xx_someName` (特殊ルール)  |
+| クラス名        | `PascalCase`       | （テーブル名ではない）  | 該当なし                    |
+| 定数            | `UPPER_SNAKE_CASE` | `UPPER_SNAKE_CASE` or 定数テーブル | `--var-name`(CSSカスタムプロパティ) |
+
+**理由:**
+- 言語ごとの一般的な慣習に寄せることで、OSS や他社コードとのギャップを減らす。
+- SQL は多くのスタイルガイドが `snake_case` を採用しているため。 [oai_citation:5‡sqlstyle.guide](https://www.sqlstyle.guide/?utm_source=chatgpt.com)  
+
+---
+
+## 4. コメントの共通ルール
+
+### 4-1. 何を書くか
+
+- コメントには **「なぜそうしているか」** を書く。
+- 「何をしているか」は、なるべくコードから分かるようにする。
+- 一時的な TODO は `TODO:` 形式で残す。
+
+```js
+// BAD: コードをなぞっているだけ
+// ユーザーを取得する
+const user = getUser(id);
+
+// GOOD: 意図を説明
+// 認証済みのユーザーだけを取得する（未ログイン時は null）
+const user = getAuthenticatedUserOrNull(id);
+```
+
+### 4-2. TODO / FIXME
+
+- フォーマットを統一する:
+
+```js
+// TODO: パフォーマンス計測後にキャッシュ化を検討する
+// FIXME: 一時的なハードコード。来期のマスタリリースで削除する
+```
+
+- チケット番号がある場合は追記:
+
+```php
+// TODO[ISSUE-1234]: 権限管理リファクタ後に削除
+```
+
+---
+
+## 5. ファイル構成・責務
+
+### 5-1. 1ファイル1責務
+
+- 1ファイルには **1つの責務** を原則とする。
+  - JS: 1 モジュール or 1 クラス
+  - PHP: 1 クラス or 1 コントローラ
+  - CSS: 1 モジュール or 1 レイアウト単位
+- 理由:
+  - 差分が追いやすく、レビュー・リファクタがしやすい。
+
+### 5-2. 設定値・マジックナンバー
+
+- マジックナンバーは定数として切り出す（共通定数ファイル含む）。
+
+```php
+// BAD
+if ($age >= 65) { ... }
+
+// GOOD
+const RETIRED_AGE = 65;
+
+if ($age >= RETIRED_AGE) { ... }
+```
+
+---
+
+# コーディング規約 - HTML/CSS & PRECSS
+
+## 1. 目的と全体方針
+
+### 1-1. 目的
+
+- HTML/CSS は **構造（HTML）** と **見た目（CSS）** を明確に分ける。
+- PRECSS のルールを使って、CSS の **再利用性** と **役割の可視化** を高める。 [oai_citation:6‡PRECSS - Manage your CSS with prefixes.](https://precss.io/ja/?utm_source=chatgpt.com)  
+
+### 1-2. 使用する主なガイドライン
+
+- **Google HTML/CSS Style Guide**
+  - HTMLタグ・属性の書き方、引用符、インデントなど。 [oai_citation:7‡Google GitHub](https://google.github.io/styleguide/htmlcssguide.html?utm_source=chatgpt.com)  
+- **idiomatic CSS**
+  - プロパティの並び順や空白ルールなどの「書き方の一貫性」。 [oai_citation:8‡GitHub](https://github.com/necolas/idiomatic-css?utm_source=chatgpt.com)  
+- **PRECSS**
+  - クラス名に接頭辞を付け、役割が一目で分かるようにする設計。 [oai_citation:9‡PRECSS - Manage your CSS with prefixes.](https://precss.io/ja/?utm_source=chatgpt.com)  
+
+---
+
+## 2. HTML の書き方
+
+### 2-1. 基本ルール
+
+- タグ名・属性名は **小文字**。
+- 属性値は **ダブルクオーテーション** を使用。
+
+```html
+<!-- BAD -->
+<A HREF='example.html'>Link</A>
+
+<!-- GOOD -->
+<a href="example.html">Link</a>
+```
+
+- 必要な属性（`alt`、`type` など）は必ず指定する。
+
+### 2-2. インデントと改行
+
+- ネストに応じて **スペース2個** でインデント。
+- 開始タグと終了タグは縦にそろえる。
+
+```html
+<div class="ly_cont">
+  <main class="ly_cont_main">
+    <div class="bl_article">
+      <h1 class="bl_article_ttl">タイトル</h1>
+      <p class="bl_article_txt">
+        本文…
+      </p>
+    </div>
+    <!-- /.bl_article -->
+  </main>
+  <aside class="ly_cont_side">
+    ...
+  </aside>
+</div>
+<!-- /.ly_cont -->
+```
+
+### 2-3. セマンティック HTML
+
+- 見出しには `h1`〜`h6`、ナビゲーションには `nav`、メイン領域には `main`、フッターには `footer` など、**意味のあるタグ** を使う。
+- 理由:
+  - アクセシビリティ向上
+  - SEO やスクリーンリーダーの互換性向上
+  - 単純な `div` 乱用を防ぐ
+
+---
+
+## 3. PRECSS クラス命名ルール
+
+### 3-1. PRECSS の基本思想
+
+- PRECSS では、**すべてのクラスに役割に応じた接頭辞をつける**。
+- アンダースコア `_` は **構造（階層）** を表現。
+- 1つの構造の中で複数単語があるときは **キャメルケース** を使用。 [oai_citation:10‡PRECSS - Manage your CSS with prefixes.](https://precss.io/ja/?utm_source=chatgpt.com)  
+
+```html
+<div class="bl_halfMedia">
+  <img class="bl_halfMedia_img">
+  <div class="bl_halfMedia_desc">
+    <h3 class="bl_halfMedia_ttl">タイトル</h3>
+    <p class="bl_halfMedia_txt">本文</p>
+  </div>
+  <!-- /.bl_halfMedia_desc -->
+</div>
+<!-- /.bl_halfMedia -->
+```
+
+### 3-2. 主な接頭辞と用途
+
+PRECSS の基本6グループ＋αを、本プロジェクトでは次のように使う:
+
+| 接頭辞 | 例                      | 用途（役割）                           |
+|-------|-------------------------|----------------------------------------|
+| (なし) | `body`, `a`, `img`    | ベース（全体共通の要素スタイル）       |
+| `ly_` | `ly_header`, `ly_cont` | レイアウト（ヘッダー、フッター、枠）   |
+| `bl_` | `bl_card`, `bl_media`  | ブロックモジュール（再利用可能な塊）   |
+| `el_` | `el_btn`, `el_input`   | エレメントモジュール（単体パーツ）     |
+| `hp_` | `hp_mb20`              | ヘルパー（汎用ユーティリティ）         |
+| `un_` | `un_pageTitle`         | ユニーク（特定ページ専用）             |
+| `js_` | `js_modalTrigger`      | JavaScript 用フック（JS専用クラス）    |
+
+※ `bl_` と `el_` の違い:
+- `bl_`: 複数の要素を含む「まとまり」（カード、メディアオブジェクトなど）
+- `el_`: 単体でも使えるUI要素（ボタン、テキストフィールドなど）
+
+### 3-3. 構造とキャメルケースのルール
+
+- **アンダースコア `_`** で構造を区切る。
+- 各構造の中身（意味のかたまり）は **キャメルケース** で書く。
+
+```html
+<div class="bl_newsList">
+  <a href="#" class="bl_newsList_item">
+    <time class="bl_newsList_item_date">2025-11-26</time>
+    <span class="bl_newsList_item_ttl">お知らせタイトル</span>
+  </a>
+  <!-- /.bl_newsList_item -->
+</div>
+<!-- /.bl_newsList -->
+```
+
+- `bl_newsList_item_date` のように、**親要素の名前を継承** していくのが基本。
+- ただし、あまり深くなりすぎる場合は、
+  - 構造を見直す
+  - 別ブロックモジュール化する
+  ことを検討する。
+
+### 3-4. 汎用的に使って良いサフィックス
+
+PRECSS が推奨する汎用サフィックスは、そのまま利用して良い（例: `_wrapper`, `_inner`, `_header`, `_body`, `_footer` など）。 [oai_citation:11‡PRECSS - Manage your CSS with prefixes.](https://precss.io/ja/?utm_source=chatgpt.com)  
+
+```html
+<div class="bl_article_wrapper">
+  <article class="bl_article">
+    <div class="bl_article_header">
+      <h1 class="bl_article_ttl">タイトル</h1>
+    </div>
+    <div class="bl_article_body">
+      本文…
+    </div>
+    <footer class="bl_article_footer">
+      ...
+    </footer>
+  </article>
+</div>
+```
+
+### 3-5. モディファイア（バリエーション）クラス
+
+- PRECSS では、**モディファイア** を `__` で表現する。
+
+```html
+<a href="#" class="el_btn el_btn__primary">保存</a>
+<a href="#" class="el_btn el_btn__danger">削除</a>
+```
+
+- `.el_btn` に共通スタイルを定義し、`.el_btn__primary` や `.el_btn__danger` で色などを変える。
+
+```css
+.el_btn {
+  display: inline-block;
+  padding: 0.5em 1em;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.el_btn__primary {
+  background-color: #1976d2;
+  color: #fff;
+}
+
+.el_btn__danger {
+  background-color: #d32f2f;
+  color: #fff;
+}
+```
+
+**理由:**
+- BEM と同様、クラスだけで「ベース」と「バリエーション」が分かるので、HTML を見ただけで UI の状態を想像しやすい。
+
+---
+
+## 4. CSS の書き方（スタイルルール）
+
+### 4-1. セレクタ
+
+- 原則として **クラスセレクタのみ** を使用（ID セレクタは使わない）。
+- セレクタのネストは **3階層程度まで** に抑える。 [oai_citation:12‡PRECSS - Manage your CSS with prefixes.](https://precss.io/ja/?utm_source=chatgpt.com)  
+
+```css
+/* GOOD: シンプルな階層 */
+.bl_article {
+  ...
+}
+
+.bl_article_ttl {
+  ...
+}
+
+/* NG例: 不要に深い */
+.ly_cont main .bl_article .bl_article_header h1 {
+  ...
+}
+```
+
+### 4-2. プロパティの順番（例）
+
+- チームで揃える例（idiomatic CSS をベースにした一例）:
+
+1. レイアウト系: `display`, `position`, `top/right/bottom/left`, `z-index`
+2. ボックス系: `width`, `height`, `margin`, `padding`
+3. ボーダー系: `border`, `border-radius`
+4. 背景系: `background`, `box-shadow`
+5. タイポ系: `font`, `line-height`, `text-align`, `color`
+6. その他: `cursor`, `transition`, など
+
+```css
+.bl_card {
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 16px;
+
+  border-radius: 4px;
+  background-color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.16);
+
+  font-size: 14px;
+  line-height: 1.6;
+  color: #333;
+}
+```
+
+### 4-3. ヘルパークラス（hp_）
+
+- 汎用的な見た目を付与する **ユーティリティクラス** として使用。
+
+```css
+.hp_mb20 {
+  margin-bottom: 20px;
+}
+
+.hp_textCenter {
+  text-align: center;
+}
+```
+
+**注意:**
+- ヘルパー乱用で HTML が `class="hp_mb20 hp_mt10 hp_colorRed hp_fontBold"` のように見にくくなったら、  
+  → ブロックモジュールとして `bl_` に昇格させることを検討。
+
+---
+
+# コーディング規約 - JavaScript
+
+## 1. 目的と前提
+
+- モダン JavaScript（ES2015+）を基準とし、**読みやすさ / 安全性 / 一貫性** を重視。
+- スタイルは Airbnb JavaScript Style Guide を参考にしつつ、以下をプロジェクトルールとする:
+  - **インデント 2 スペース**
+  - **セミコロン必須**
+  - `const` / `let` を使用（`var` 禁止） [oai_citation:13‡GitHub](https://github.com/airbnb/javascript?utm_source=chatgpt.com)  
+
+---
+
+## 2. セミコロン必須の理由
+
+- JavaScript には Automatic Semicolon Insertion (ASI) があり、「セミコロン省略」でも動くことがあるが、  
+  特定のパターンで **意図しない挙動** を引き起こす。 [oai_citation:14‡GitHub](https://github.com/airbnb/javascript?utm_source=chatgpt.com)  
+
+```js
+// BAD: セミコロンを省略したことで意味が変わる例
+function getUser() {
+  return
+  {
+    name: 'Alice'
+  };
+}
+
+console.log(getUser()); // -> undefined
+```
+
+- ASI の挙動を全員が完全に覚えるのは現実的ではないため、  
+  → **「必ずセミコロンを付ける」ことで、ルールを単純化する。**
+
+---
+
+## 3. 変数・定数・関数
+
+### 3-1. 変数宣言
+
+- 原則 `const`、変更が必要な場合のみ `let` を使う。`var` は使用禁止。
+
+```js
+// GOOD
+const LIMIT = 100;
+let count = 0;
+
+// BAD
+var limit = 100;
+```
+
+### 3-2. 命名
+
+- 変数・関数: `camelCase`
+- クラス: `PascalCase`
+- 定数: `UPPER_SNAKE_CASE`
+
+```js
+const MAX_RETRY_COUNT = 3;
+
+function fetchUserData() {
+  const userId = getCurrentUserId();
+  ...
+}
+
+class UserRepository {
+  ...
+}
+```
+
+---
+
+## 4. 関数・クラス設計
+
+### 4-1. 1関数1責務
+
+- 1つの関数は **1つのことだけ** を行う。
+- 行数の目安: 20〜30 行程度を超える場合は分割を検討。
+
+```js
+// BAD: いろいろやりすぎ
+function saveUser(data) {
+  // バリデーション
+  // 正規化
+  // DB登録
+  // ログ出力
+}
+
+// GOOD: 責務を分割
+function validateUser(data) { ... }
+function normalizeUser(data) { ... }
+function persistUser(data) { ... }
+
+function saveUser(data) {
+  const validated = validateUser(data);
+  const normalized = normalizeUser(validated);
+  persistUser(normalized);
+}
+```
+
+---
+
+## 5. DOM操作と js_ クラス
+
+- JavaScript から要素を取得する場合、**PRECSS の `js_` クラス** を使う。
+
+```html
+<button class="el_btn el_btn__primary js_modalOpen">Open</button>
+<div class="bl_modal js_modal">
+  ...
+</div>
+```
+
+```js
+const modal = document.querySelector('.js_modal');
+const openButton = document.querySelector('.js_modalOpen');
+
+openButton.addEventListener('click', () => {
+  modal.classList.add('is_open');
+});
+```
+
+**理由:**
+- CSS のクラスと JS のフックを分けることで、  
+  デザイン変更と JS の変更を独立して行いやすくする。
+
+---
+
+# コーディング規約 - PHP
+
+## 1. ベースライン: PSR-12
+
+- PHP のスタイルは **PSR-12** に準拠しつつ、インデント幅のみ **2スペース** に変更する。 [oai_citation:15‡php-fig.org](https://www.php-fig.org/psr/psr-12/?utm_source=chatgpt.com)  
+- PSR-12 の目的:
+  - 異なる開発者が書いたコードでも **読み方を統一** し、認知負荷を下げる。
+
+---
+
+## 2. 基本ルール
+
+### 2-1. PHPタグ
+
+- PHP のみのファイルでは、閉じタグ `?>` は **書かない**。
+
+```php
+<?php
+
+declare(strict_types=1);
+
+...
+```
+
+### 2-2. declare / namespace / use の順番
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\User;
+
+use App\Support\Validator;
+use App\Support\Logger;
+```
+
+---
+
+## 3. クラス・メソッド・プロパティ
+
+### 3-1. 命名規則
+
+- クラス名: `PascalCase`
+- メソッド名: `camelCase`
+- プロパティ名: `camelCase`
+- 定数名: `UPPER_SNAKE_CASE`
+
+```php
+class UserRepository
+{
+  private UserValidator $validator;
+
+  public function __construct(UserValidator $validator)
+  {
+    $this->validator = $validator;
+  }
+
+  public function findById(int $id): ?User
+  {
+    ...
+  }
+}
+```
+
+### 3-2. 可視性とキーワードの順序
+
+- `abstract`, `final`, `static` は **可視性の前後で PSR-12の順序に従う**（例: `public static function`）。
+
+```php
+final class UserService
+{
+  public static function fromArray(array $data): self
+  {
+    ...
+  }
+}
+```
+
+---
+
+## 4. 配列・連想配列
+
+- PHP 7.1+ を前提とし、配列は短い配列表記 `[]` を使用。
+
+```php
+// GOOD
+$userIds = [1, 2, 3];
+
+// 配列の最後の要素にもカンマを付ける（差分をきれいにするため）
+$config = [
+  'host' => 'localhost',
+  'port' => 3306,
+];
+```
+
+---
+
+## 5. 関数 / メソッド設計
+
+- 引数が 3 つ以上になる場合は、連想配列・DTO・オブジェクトを検討。
+- 型宣言は **必須**。
+  - パラメータ、戻り値、プロパティ全てにできる限り型を付ける。
+
+```php
+public function createUser(string $name, string $email, int $age): User
+{
+  ...
+}
+```
+
+---
+
+# コーディング規約 - MySQL / SQL
+
+## 1. 目的と前提
+
+- SQL は「**あとから読んだときに何をしているか分かること**」を重視。
+- テーブル・カラムの命名は **lower_snake_case** を採用。 [oai_citation:16‡sqlstyle.guide](https://www.sqlstyle.guide/?utm_source=chatgpt.com)  
+
+---
+
+## 2. 命名規則
+
+### 2-1. データベース・テーブル名
+
+- すべて **小文字 + スネークケース**。
+- テーブル名は原則 **単数形**。
+
+```sql
+-- GOOD
+CREATE TABLE user (
+  user_id INT AUTO_INCREMENT PRIMARY KEY,
+  login_id VARCHAR(50) NOT NULL,
+  ...
+);
+
+CREATE TABLE user_profile (
+  user_profile_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  ...
+);
+```
+
+### 2-2. カラム名
+
+- 小文字 + スネークケース。
+- 外部キーのカラム名は、参照先テーブルの主キー名と合わせる（`user_id` → `user_id`）。
+
+---
+
+## 3. SQL の書き方
+
+### 3-1. 大文字／小文字
+
+- SQL キーワード: 大文字 (`SELECT`, `FROM`, `WHERE`…)
+- テーブル名・カラム名: 小文字 (`user`, `user_id`)
+
+```sql
+SELECT
+  u.user_id,
+  u.login_id,
+  p.display_name
+FROM
+  user AS u
+  INNER JOIN user_profile AS p ON p.user_id = u.user_id
+WHERE
+  u.deleted_at IS NULL;
+```
+
+### 3-2. 改行とインデント
+
+- 句ごとに改行し、キーワードの下にカラム・条件を揃える。
+
+```sql
+SELECT
+  u.user_id,
+  u.login_id,
+  p.display_name
+FROM
+  user AS u
+  INNER JOIN user_profile AS p ON p.user_id = u.user_id
+WHERE
+  u.deleted_at IS NULL
+ORDER BY
+  u.user_id DESC
+LIMIT
+  10;
+```
+
+---
+
+## 4. MySQL 特有の注意
+
+- `NULL` と `0` / 空文字は厳密に区別する。
+- `BOOLEAN` 相当は `TINYINT(1)` を使い、`0 / 1` を意味を持たせて使用する。
+- 日付・時刻は `DATE` / `DATETIME` / `TIMESTAMP` を用途に応じて使い分ける。
+
+---
+
+以上が、GitHub Wiki に貼り付けて利用することを想定した  
+**共通 + HTML/CSS(PRECSS) + JavaScript + PHP + MySQL** のコーディング規約ドラフトです。
+
+各章は、そのまま **別ページ** としてコピー & ペーストして利用してください。
